@@ -1,3 +1,4 @@
+from pathlib import Path
 import hashlib
 
 import joblib
@@ -90,6 +91,8 @@ def main():
     mv = mlflow.register_model(f"runs:/{run_id}/model", m["registered_model_name"])
     MlflowClient().set_registered_model_alias(
         m["registered_model_name"], m["champion_alias"], mv.version)
+    Path("models").mkdir(exist_ok=True)
+    joblib.dump(best, "models/model_v1.joblib")
     joblib.dump(best, "models/model.joblib")
     print(f"\nBEST run_id={run_id} mae_cv={mae_cv:.2f} -> "
           f"registered version {mv.version} as @{m['champion_alias']}")

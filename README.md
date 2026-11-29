@@ -10,7 +10,33 @@ Problem ID: MP193
 - S24CSEU0698 - ARNAVJAIN
 
 ## About
-MLOps pipeline to predict patient waiting time (wait_min) at Kochi District Hospital OPD.
+MLOps pipeline to predict patient waiting time (`wait_min`) at Kochi District Hospital OPD, measured by MAE.
+
+## Pipeline Overview
+
+- `src/opd/data_checks.py` — Runs the seven data quality checks (`leaking_column`, `unit_mixup`, `sentinel_value`, `duplicate_rows`, `stuck_sensor`, `target_typos`, `spelling_variants`) against `data/raw/train.csv` and `data/raw/holdout_features.csv`.
+- `src/opd/cleaning.py` — Applies configuration from `params.yaml` to deduplicate rows, replace sentinel `-1` in `lab_tests_pending`, null stuck `doctors_on_duty` readings (`2026-03-29` to `2026-04-19`), and correct `wait_min > 400` 10x typos.
+- `src/opd/train.py` — Logs 4 candidate runs (Ridge, Random Forest x2, Gradient Boosting) to MLflow (`sqlite:///mlflow.db`) with `data_sha256` and `mae_cv`/`mae_later`, registers the best v1 model (`mp193-opd-wait-model`), and saves `models/model_v1.joblib`.
+- `src/opd/monitor.py` — Computes 10-bin PSI per numeric feature between cleaned `train.csv` and `later.csv` (`distance_km` drifted most: `5.4191`) and v1 MAE by `wing` (`Annexe` worst served: `47.53`).
+- `src/opd/retrain.py` — Retrains v2 on cleaned `train.csv` plus the earliest 70% of `later.csv`, compares v1 (`22.17`) vs v2 (`14.86`) on the last 30%, and promotes v2 to `@champion` (32.98% improvement >= 12% threshold).
+- `src/opd/predict_holdout.py` — Generates `predictions/holdout_predictions.csv` (`record_id,prediction`) for all 250 rows in `data/raw/holdout_features.csv`.
+- `reports/findings.yaml` — Recorded results for all seven data checks, MLflow tracking metadata, drift metrics, and retraining decision.
+
+To reproduce the training/monitoring pipeline after pulling DVC-tracked CSVs (`dvc pull`):
+
+```sh
+python -m src.opd.data_checks
+python -m src.opd.train
+python -m src.opd.monitor
+python -m src.opd.retrain
+python -m src.opd.predict_holdout
+```
+
+## CI Workflow
+
+`.github/workflows/ci.yml` runs on every `push` and `pull_request`:
+1. Installs pinned dependencies from `requirements.txt` on Python 3.12 and runs `python -m pytest -v`.
+2. Builds `mp193-api:1.0` from `Dockerfile` and smoke-tests `/health` and `/predict`.
 
 ## Run the API with Docker
 

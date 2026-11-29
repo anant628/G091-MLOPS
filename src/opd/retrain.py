@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import joblib
 import mlflow
 import mlflow.sklearn
@@ -6,7 +8,7 @@ from mlflow.tracking import MlflowClient
 from sklearn.metrics import mean_absolute_error
 
 from src.opd.cleaning import clean_train, load_params
-from src.opd.train import FEATURES, TARGET, build_pipeline
+from src.opd.train import FEATURES, TARGET, build_pipeline, sha256_of
 
 PROMOTE_THRESHOLD = 0.12
 
@@ -37,14 +39,17 @@ def main():
     later_train, check = later.iloc[:split], later.iloc[split:]
     X_check, y_check = check[FEATURES], check[TARGET]
 
-    v1 = joblib.load("models/model.joblib")
+    v1_path = Path("models/model_v1.joblib")
+    v1 = joblib.load(v1_path if v1_path.exists() else "models/model.joblib")
     mae_v1 = mean_absolute_error(y_check, v1.predict(X_check))
     print(f"v1 MAE on check: {mae_v1:.2f}")
 
     combined = pd.concat([train_clean, later_train], ignore_index=True)
     cfg = best_v1_config(client, m["experiment_name"])
+    sha = sha256_of(p["data"]["train"])
 
     with mlflow.start_run(run_name="v2_retrain") as run:
+        mlflow.log_param("data_sha256", sha)
         mlflow.log_params({**cfg, "train_rows": len(combined)})
 
         pipe_v2 = build_pipeline(cfg, t["seed"])
