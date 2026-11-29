@@ -39,7 +39,7 @@ tracking:
   experiment_name: "mp193-opd-wait"
   best_run_id: "e4171885167b45a6922265e6ad0a55cd"
   registered_model_name: "mp193-opd-wait-model"
-  champion_version: 1
+  champion_version: 2
 monitoring:
   psi:                     # cleaned train.csv vs later.csv, 10 bins
     patients_ahead: null
@@ -54,6 +54,6 @@ monitoring:
     'New Wing': null
     'Annexe': null
   worst_served_group: null
-  mae_v1_on_check: null    # v1 on the last 30% of later.csv (by date)
-  mae_v2_on_check: null    # v2 on the same rows
-  decision: null           # promote or keep
+  mae_v1_on_check: 22.17   # v1 on the last 30% of later.csv (by date)
+  mae_v2_on_check: 14.86   # v2 on the same rows
+  decision: promote        # promote or keep
