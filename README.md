@@ -63,6 +63,41 @@ docker logs mp193-api
 The Docker health check uses `/health`; use a real `/predict` request to verify
 model loading as well.
 
+## Run the API with Kubernetes (Optional)
+
+If you have a local Kubernetes cluster (e.g., minikube, kind, or Docker Desktop)
+and `kubectl` configured, first build the `mp193-api:1.0` image as shown above
+(and load it into your cluster if required, e.g. `minikube image load mp193-api:1.0`
+or `kind load docker-image mp193-api:1.0`).
+
+Apply the manifests in `k8s/`:
+
+```sh
+kubectl apply -f k8s/deployment.yaml
+kubectl apply -f k8s/service.yaml
+```
+
+Wait for both replicas to become ready and check the service:
+
+```sh
+kubectl rollout status deployment/mp193-api
+kubectl get pods -l app=mp193-api
+kubectl get svc mp193-svc
+```
+
+Forward the service port (`80` -> `8000`) to test locally:
+
+```sh
+kubectl port-forward svc/mp193-svc 8000:80
+```
+
+Then open http://127.0.0.1:8000/health or http://127.0.0.1:8000/docs as above.
+To remove the Kubernetes resources:
+
+```sh
+kubectl delete -f k8s/
+```
+
 ## Run the existing tests without raw CSVs
 
 ```sh
