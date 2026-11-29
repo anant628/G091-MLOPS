@@ -75,7 +75,7 @@ def test_build_pipeline_unknown_model_raises():
 
 
 def test_data_checks_detect_and_clear_issues():
-    train = _base_df(25)
+    train = _base_df(50)
     holdout = train.drop(columns=["wait_min"]).copy()
 
     assert check_leaking_column(train, holdout) == {"present": False, "column": None}
