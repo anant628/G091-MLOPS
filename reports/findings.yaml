@@ -42,18 +42,18 @@ tracking:
   champion_version: 2
 monitoring:
   psi:                     # cleaned train.csv vs later.csv, 10 bins
-    patients_ahead: null
-    doctors_on_duty: null
-    arrival_hour: null
-    avg_consult_min: null
-    lab_tests_pending: null
-    distance_km: null
-  most_drifted_feature: null
+    patients_ahead: 0.0431
+    doctors_on_duty: 0.0456
+    arrival_hour: 0.0364
+    avg_consult_min: 0.0499
+    lab_tests_pending: 0.0272
+    distance_km: 5.4191
+  most_drifted_feature: distance_km
   mae_by_group:            # v1 on later.csv, per value of wing
-    'Old Wing': null
-    'New Wing': null
-    'Annexe': null
-  worst_served_group: null
+    'Old Wing': 10.51
+    'New Wing': 8.76
+    'Annexe': 47.53
+  worst_served_group: Annexe
   mae_v1_on_check: 22.17   # v1 on the last 30% of later.csv (by date)
   mae_v2_on_check: 14.86   # v2 on the same rows
   decision: promote        # promote or keep
