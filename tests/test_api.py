@@ -1,3 +1,6 @@
+import io
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -70,3 +73,40 @@ def test_missing_field_rejected_before_model(client, monkeypatch):
     monkeypatch.setattr(main, "get_model", unexpected_model_load)
     body = {key: value for key, value in VALID.items() if key != "wing"}
     assert client.post("/predict", json=body).status_code == 422
+
+
+def test_distance_fractional_above_70_rejected(client):
+    r = client.post("/predict", json={**VALID, "distance_km": 70.01})
+    assert r.status_code == 422
+
+
+def test_invalid_field_type_rejected_before_model(client, monkeypatch):
+    def unexpected_model_load():
+        pytest.fail("Invalid requests must not reach the model")
+
+    monkeypatch.setattr(main, "get_model", unexpected_model_load)
+    r = client.post("/predict", json={**VALID, "patients_ahead": "many"})
+    assert r.status_code == 422
+
+
+def test_empty_payload_rejected(client):
+    assert client.post("/predict", json={}).status_code == 422
+
+
+def test_predict_emits_single_json_log_line(client, monkeypatch):
+    buf = io.StringIO()
+    monkeypatch.setattr(main.logger.handlers[0], "stream", buf)
+
+    r = client.post("/predict", json=VALID)
+    assert r.status_code == 200
+
+    lines = [line for line in buf.getvalue().splitlines() if line.strip()]
+    assert len(lines) == 1
+    payload = json.loads(lines[0])
+    assert payload["level"] == "INFO"
+    assert payload["event"] == "predict"
+    assert payload["prediction"] == 42.0
+    assert payload["department"] == VALID["department"]
+    assert payload["wing"] == VALID["wing"]
+    assert isinstance(payload["latency_ms"], float)
+    assert "record_id" not in payload
